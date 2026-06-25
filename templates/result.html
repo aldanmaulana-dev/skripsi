@@ -908,13 +908,12 @@
   </head>
   <body>
     {# ══ MACROS — harus di atas sebelum digunakan ══ #} {%- macro
-    render_reviews(rs) %} {% set rid = loop.index if loop is defined else
-    range(100000)|random %}
+    render_reviews(rs, pid) %}
     <div class="reviews-section">
       <button
         class="reviews-toggle-btn"
         aria-expanded="false"
-        onclick="toggleReviews('rev-{{ rid }}', this)"
+        onclick="toggleReviews('rev-{{ pid }}', this)"
       >
         <div class="reviews-toggle-left">
           <span class="reviews-label">⭐ Ulasan Komunitas</span>
@@ -937,7 +936,7 @@
         </div>
         <span class="reviews-toggle-arrow">▼</span>
       </button>
-      <div class="reviews-body" id="rev-{{ rid }}">
+      <div class="reviews-body" id="rev-{{ pid }}">
         {% if rs %}
         <div class="reviews-summary">
           <div>
@@ -1118,7 +1117,7 @@
         >✓ {{ ing|title }}</span
       >{% endfor %}
     </div>
-    {% endif %} {{ render_reviews(p.review_stats) }} {{
+    {% endif %} {{ render_reviews(p.review_stats, pid) }} {{
     render_ingredients(p.annotated_ingredients, pid) }} {%- endmacro %} {# ══
     PAGE CONTENT ══ #}
     <div class="page-wrap">
@@ -1136,7 +1135,7 @@
       </div>
 
       {# ══ WISHED PRODUCT — selalu di atas ══ #} {% if wished %} {% if
-      wished.get('found') == False %}
+      wished['found'] == False %}
       <div class="not-found-notice">
         <div class="nf-icon">🔍</div>
         <h3>Produk Tidak Ditemukan</h3>
@@ -1258,9 +1257,9 @@
         {{ render_product_body(p, slot ~ '-' ~ loop.index, '💡 Mengapa
         Direkomendasikan') }}
       </div>
-      {% endfor %} {% endfor %} {% endif %} {% elif wished and
-      wished.get('found') != False %} {# Ada wished product tapi tidak ada
-      rekomendasi lain yang cocok #}
+      {% endfor %} {% endfor %} {% endif %} {% elif wished and wished['found']
+      != False %} {# Ada wished product tapi tidak ada rekomendasi lain yang
+      cocok #}
       <div class="no-match-notice">
         <div class="nm-icon">🔬</div>
         <h3>Tidak Ada Rekomendasi Lain yang Cocok</h3>

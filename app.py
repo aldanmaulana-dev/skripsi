@@ -21,6 +21,7 @@ import scipy.sparse
 import torch
 import torch.nn as nn
 from flask import Flask, request, jsonify, render_template
+from sklearn.metrics.pairwise import cosine_similarity
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -256,12 +257,12 @@ def load_data() -> pd.DataFrame:
     logger.info("  ✅ products_skincare: %d rows", len(_products_df))
     if "secondary_category" in _products_df.columns:
         _products_df["secondary_lower"] = (
-        _products_df["secondary_category"]
-        .fillna("")
-        .astype(str)
-        .str.lower()
-        .str.strip()
-    )
+            _products_df["secondary_category"]
+            .fillna("")
+            .astype(str)
+            .str.lower()
+            .str.strip()
+        )
 
     # Pastikan kolom teks lowercase untuk matching
     for col in ["ingredients", "highlights", "product_name", "brand_name",
@@ -453,7 +454,6 @@ def compute_cbf_scores(reference_product_id: str) -> Optional[pd.Series]:
         return None
     ref_idx = product_id_to_idx[ref_pid]
     ref_vec = _tfidf_matrix[ref_idx]
-    from sklearn.metrics.pairwise import cosine_similarity
     sims = cosine_similarity(ref_vec, _tfidf_matrix).flatten()
     # Kembalikan sebagai Series berindex product_id
     return pd.Series(sims, index=_products_df["product_id"].values)
@@ -819,8 +819,7 @@ def check_wished_product(product_id_str: str, skin_type: str, concerns: list,
 
 def _ing_tokens(name: str) -> set:
     """Tokenisasi nama ingredient menjadi set kata (lowercase, tanpa karakter khusus)."""
-    import re as _re
-    return set(_re.sub(r"[^a-z0-9 ]", " ", name.lower()).split())
+    return set(re.sub(r"[^a-z0-9 ]", " ", name.lower()).split())
 
 
 def annotate_ingredients(ingredients_list: list, matched_ings: list,
@@ -1074,7 +1073,6 @@ def get_recommendations(skin_type: str, concerns: list, user_id: str = "",
     user_id   = user_id.strip() if user_id else ""
 
     scored_df = score_products(df, concerns, skin_type, user_id or None)
-    scored_df = scored_df.copy()
     scored_df["_skin_type"] = skin_type
 
     # ── Proses produk pilihan user ──────────────────────────────────────
@@ -1180,11 +1178,13 @@ def recommend():
             concerns         = data.get("concerns", [])
             user_id          = data.get("user_id", "")
             wished_product_id= data.get("wished_product_id", "")
+            brand            = data.get("brand", "")
         else:
             skin_type        = request.form.get("skin_type", "Normal")
             concerns         = request.form.getlist("concerns")
             user_id          = request.form.get("user_id", "").strip()
             wished_product_id= request.form.get("wished_product_id", "")
+            brand            = request.form.get("brand", "").strip()
 
         if not isinstance(concerns, list):
             concerns = [concerns]
@@ -1232,6 +1232,7 @@ def recommend():
             recommendations=recs_flat,
             wished=wished_display,
             model_info=result.get("model_info", {}),
+            brand=brand or None,
         )
 
     except Exception as exc:
